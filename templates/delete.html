@@ -1,0 +1,21 @@
+{% extends "index.html" %} {% block title %}Delete Student | CampusHub{%
+endblock %} {% block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-md-7 col-lg-5">
+    <div class="glass p-4 text-center border-danger fade-up">
+      <i class="bi bi-exclamation-triangle-fill display-3 text-danger"></i>
+      <h1 class="h3 mt-3">Confirm Deletion</h1>
+      <p>
+        Delete <strong>{{ student.name }}</strong> ({{ student.usn }}, {{
+        student.department }}, Semester {{ student.semester }})?
+      </p>
+      <p class="text-secondary small">This action cannot be undone.</p>
+      <form method="post" class="d-flex justify-content-center gap-2">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}" />
+        <a class="btn btn-outline-light" href="{{ url_for('view') }}">Cancel</a>
+        <button class="btn btn-danger">Yes, Delete</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "index.html" %} {% block title %}Home | CampusHub{% endblock %} {%
+block content %}
+<div class="glass p-4 p-md-5 mb-4 fade-up">
+  <h1 class="fw-bold">Hello, {{ session.user }}</h1>
+  <p class="text-secondary mb-0">
+    There are <strong data-count="{{ total }}">{{ total }}</strong> students on
+    record.
+  </p>
+</div>
+
+{% set tiles = [('dashboard','bar-chart-fill','Analytics','Charts and
+statistics'), ('view','people-fill','Students','Search and filter records')] %}
+{% if session.role == 'admin' %} {% set tiles = tiles +
+[('add','person-plus-fill','Add Student','Create a new record')] %} {% endif %}
+
+<div class="row g-4">
+  {% for endpoint, icon, title, text in tiles %}
+  <div
+    class="col-md-4 fade-up"
+    style="animation-delay: {{ loop.index * 0.1 }}s"
+  >
+    <a href="{{ url_for(endpoint) }}" class="text-decoration-none text-reset">
+      <div class="glass lift p-4 h-100 text-center">
+        <i class="bi bi-{{ icon }} display-5 text-primary"></i>
+        <h2 class="h5 mt-3">{{ title }}</h2>
+        <p class="text-secondary mb-0">{{ text }}</p>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "index.html" %} {% block title %}Dashboard | CampusHub{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4 fade-up">Analytics Dashboard</h1>
+
+<div class="row g-3 mb-4">
+  {% for label, value, icon in [('Total Students', total, 'people'), ('Active
+  Departments', active_departments, 'building'), ('Active Semesters',
+  active_semesters, 'calendar3'), ('Largest Department', largest, 'trophy')] %}
+  <div
+    class="col-6 col-lg-3 fade-up"
+    style="animation-delay: {{ loop.index * 0.1 }}s"
+  >
+    <div class="glass lift p-3 h-100">
+      <i class="bi bi-{{ icon }} fs-3 text-primary"></i>
+      <div
+        class="fs-2 fw-bold"
+        {%
+        if
+        value
+        is
+        number
+        %}data-count="{{ value }}"
+        {%
+        endif
+        %}
+      >
+        {{ value }}
+      </div>
+      <div class="text-secondary small">{{ label }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="glass p-3 fade-up">
+      <h2 class="h5">Department Distribution</h2>
+      <div style="height: 320px"><canvas id="deptChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="glass p-3 fade-up">
+      <h2 class="h5">Semester-wise Students</h2>
+      <div style="height: 320px"><canvas id="semChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="glass p-3 h-100">
+      <h2 class="h5">3D Department View</h2>
+      <canvas id="bars3d" style="width: 100%; height: 320px"></canvas>
+      <div
+        id="legend3d"
+        class="d-flex flex-wrap justify-content-center gap-3 small"
+      ></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="glass p-3 h-100">
+      <h2 class="h5">Semester Statistics</h2>
+      <table class="table table-sm table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Semester</th>
+            <th>Students</th>
+            <th>Share</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for count in sem_counts %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ count }}</td>
+            <td>{{ '%.1f' % (count * 100 / total if total else 0) }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const deptLabels = {{ DEPARTMENTS|tojson }};
+  const deptCounts = {{ dept_counts|tojson }};
+  const semCounts  = {{ sem_counts|tojson }};
+  const colors = ['#6366f1', '#22d3ee', '#f472b6', '#facc15', '#34d399', '#fb923c'];
+
+  // 3D bar chart (drawn first so it works even if Chart.js fails to load)
+  createScene(document.getElementById('bars3d'), 11, (scene, camera) => {
+    camera.position.y = 4;
+    camera.lookAt(0, 0, 0);
+    const group = new THREE.Group();
+    const highest = Math.max(...deptCounts, 1);
+    deptCounts.forEach((count, i) => {
+      const height = Math.max((count / highest) * 4, 0.05);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.8, height, 0.8),
+        new THREE.MeshLambertMaterial({ color: colors[i] }));
+      bar.position.set((i - (deptCounts.length - 1) / 2) * 1.3, height / 2 - 2, 0);
+      group.add(bar);
+    });
+    const light = new THREE.DirectionalLight(0xffffff, 0.8);
+    light.position.set(3, 6, 5);
+    scene.add(group, light, new THREE.AmbientLight(0xffffff, 0.5));
+    let t = 0;
+    return () => { t += 0.01; group.rotation.y = Math.sin(t) * 0.5; };
+  });
+
+  deptLabels.forEach((name, i) => {
+    const item = document.createElement('span');
+    item.innerHTML = `<i class="bi bi-square-fill" style="color:${colors[i]}"></i> ${name}: ${deptCounts[i]}`;
+    document.getElementById('legend3d').appendChild(item);
+  });
+
+  Chart.defaults.color = '#cbd5e1';
+  Chart.defaults.borderColor = 'rgba(255,255,255,.1)';
+
+  new Chart(document.getElementById('deptChart'), {
+    type: 'doughnut',
+    data: { labels: deptLabels, datasets: [{ data: deptCounts, backgroundColor: colors }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+  });
+
+  new Chart(document.getElementById('semChart'), {
+    type: 'bar',
+    data: {
+      labels: semCounts.map((_, i) => 'Sem ' + (i + 1)),
+      datasets: [{ label: 'Students', data: semCounts, backgroundColor: '#8b5cf6', borderRadius: 8 }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      animation: { duration: 1400, easing: 'easeOutQuart' },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+</script>
+{% endblock %}
